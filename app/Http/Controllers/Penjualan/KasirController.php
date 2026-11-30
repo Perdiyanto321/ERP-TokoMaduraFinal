@@ -26,7 +26,20 @@ class KasirController extends Controller
         $daftarProduk = Produk::with('kategori')
             ->aktif()
             ->orderBy('nama')
-            ->get(['id', 'kategori_id', 'kode', 'nama', 'satuan', 'harga_jual', 'stok']);
+            ->get(['id', 'kategori_id', 'kode', 'nama', 'satuan', 'harga_jual', 'stok'])
+            ->map(function (Produk $p) {
+                return [
+                    'id' => $p->id,
+                    'kategori_id' => $p->kategori_id,
+                    'kategori_nama' => $p->kategori?->nama ?? 'Umum',
+                    'kode' => $p->kode,
+                    'nama' => $p->nama,
+                    'satuan' => $p->satuan,
+                    'harga_jual' => (float) $p->harga_jual,
+                    'stok' => (int) $p->stok,
+                    'gambar_url' => $this->resolveGambarLokal($p),
+                ];
+            });
 
         $daftarKategori = Kategori::orderBy('nama')->get(['id', 'nama']);
 
@@ -49,6 +62,33 @@ class KasirController extends Controller
         });
 
         return view('penjualan.kasir.index', compact('daftarProduk', 'daftarKategori', 'daftarPelanggan'));
+    }
+
+    private function resolveGambarLokal(Produk $produk): string
+    {
+        // 1. Cek jika ada foto khusus per kode produk di public/images/produk/
+        foreach (['jpg', 'jpeg', 'png', 'webp', 'svg'] as $ext) {
+            $relatif = "images/produk/{$produk->kode}.{$ext}";
+            if (file_exists(public_path($relatif))) {
+                return asset($relatif);
+            }
+        }
+
+        // 2. Cocokkan berdasarkan kata kunci nama / kategori ke ilustrasi lokal
+        $teks = strtolower($produk->nama . ' ' . ($produk->kategori?->nama ?? ''));
+
+        $ikon = match (true) {
+            str_contains($teks, 'lpg') || str_contains($teks, 'gas') => 'lpg.svg',
+            str_contains($teks, 'kopi') => 'kopi.svg',
+            str_contains($teks, 'mie') || str_contains($teks, 'indomie') || str_contains($teks, 'sarden') => 'mie.svg',
+            str_contains($teks, 'rokok') || str_contains($teks, 'surya') || str_contains($teks, 'sampoerna') => 'rokok.svg',
+            str_contains($teks, 'sabun') || str_contains($teks, 'rinso') || str_contains($teks, 'sampo') || str_contains($teks, 'rumah tangga') => 'kebersihan.svg',
+            str_contains($teks, 'air') || str_contains($teks, 'teh') || str_contains($teks, 'minum') => 'minuman.svg',
+            str_contains($teks, 'beras') || str_contains($teks, 'gula') || str_contains($teks, 'minyak') || str_contains($teks, 'telur') || str_contains($teks, 'sembako') => 'sembako.svg',
+            default => 'default.svg',
+        };
+
+        return asset("images/produk/{$ikon}");
     }
 
     public function simpan(Request $request): JsonResponse

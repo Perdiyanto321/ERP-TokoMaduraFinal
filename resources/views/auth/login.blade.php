@@ -7,38 +7,36 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <style>
         .bg-foto-utama {
-            background-color: #074e5b;
+            background-color: #181B1E;
             background-image: url("{{ asset('images/bg-login.jpg') }}");
             background-size: cover;
             background-position: center center;
             background-repeat: no-repeat;
         }
 
-        /* Kapsul Input dengan Transisi Hover & Focus yang Halus */
+        /* Kapsul Input Monokrom dengan Transisi Hover & Focus */
         .pill-input-wrap {
-            background-color: #BCEEEB;
-            border: 1.5px solid transparent;
+            background-color: #F3F4F6;
+            border: 1.5px solid #E5E7EB;
             transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease;
         }
         .pill-input-wrap:hover {
-            background-color: #a8e7e3;
-            border-color: rgba(44, 197, 188, 0.45);
+            background-color: #EAECEF;
+            border-color: #9CA3AF;
         }
         .pill-input-wrap:focus-within {
             background-color: #FFFFFF;
-            border-color: #2CC5BC;
-            box-shadow: 0 0 0 4px rgba(44, 197, 188, 0.22), 0 4px 12px rgba(15, 41, 58, 0.08);
+            border-color: #1F2428;
+            box-shadow: 0 0 0 4px rgba(31, 36, 40, 0.12), 0 4px 12px rgba(24, 27, 30, 0.08);
             transform: translateY(-1px);
         }
         .pill-input-wrap .ikon-field {
-            color: #ffffff;
+            color: #6B7280;
             transition: color 0.2s ease;
         }
-        .pill-input-wrap:hover .ikon-field {
-            color: #167c76;
-        }
+        .pill-input-wrap:hover .ikon-field,
         .pill-input-wrap:focus-within .ikon-field {
-            color: #2CC5BC;
+            color: #181B1E;
         }
         .pill-input-field:focus-visible {
             box-shadow: none !important;
@@ -47,8 +45,8 @@
     </style>
 </head>
 <body class="min-h-screen bg-foto-utama relative flex items-center justify-center p-4 sm:p-8">
-    {{-- Lapisan gelap tipis di latar luar agar kartu utama menonjol --}}
-    <div class="fixed inset-0 bg-[#03232b]/25 backdrop-blur-[1px] pointer-events-none"></div>
+    {{-- Lapisan gelap monokrom di latar luar --}}
+    <div class="fixed inset-0 bg-[#111315]/45 backdrop-blur-[1px] pointer-events-none"></div>
 
     {{-- Kartu Utama Split-Screen dengan Efek Sobekan Kertas Organik --}}
     <div x-data="{
@@ -60,18 +58,18 @@
             }
          }"
          class="relative z-10 w-full max-w-[920px] min-h-[520px] rounded-[4px] overflow-hidden flex flex-col md:flex-row"
-         style="box-shadow: 0 28px 60px -12px rgba(2, 20, 26, 0.72);">
+         style="box-shadow: 0 28px 60px -12px rgba(10, 12, 14, 0.78);">
 
         {{-- Panel Kiri: Area Form Putih + Tepi Sobekan Kertas Organik --}}
         <div class="relative w-full md:w-[43%] bg-white px-8 sm:px-10 py-12 flex flex-col justify-center z-20">
             {{-- SVG Tepi Sobekan Kertas Organik di Sisi Kanan Panel Putih --}}
-            <svg class="hidden md:block absolute top-0 -right-[42px] h-full w-[43px] text-white pointer-events-none select-none drop-shadow-[3px_0_4px_rgba(0,0,0,0.18)]"
+            <svg class="hidden md:block absolute top-0 -right-[42px] h-full w-[43px] text-white pointer-events-none select-none drop-shadow-[3px_0_4px_rgba(0,0,0,0.22)]"
                  viewBox="0 0 44 520" preserveAspectRatio="none" fill="currentColor" aria-hidden="true">
                 <path d="M0,0 L14,0 C17,9 11,17 16,25 C22,33 13,42 19,51 C26,60 15,69 21,78 C28,88 18,96 24,106 C30,115 16,124 22,134 C29,144 19,153 27,163 C35,173 21,182 28,192 C34,202 18,211 25,221 C32,231 20,241 28,251 C37,261 23,271 31,281 C39,291 22,301 29,311 C36,321 19,331 26,341 C33,351 21,361 29,371 C38,381 24,391 31,401 C37,411 20,421 27,431 C34,441 18,451 25,461 C32,471 19,481 26,491 C33,501 21,511 24,520 L0,520 Z" />
             </svg>
 
             <div class="w-full max-w-[275px] mx-auto md:mx-0">
-                <h1 class="text-[26px] font-bold tracking-wide text-[#0f293a] uppercase mb-7">
+                <h1 class="text-[26px] font-bold tracking-wide text-[#181B1E] uppercase mb-7">
                     MASUK
                 </h1>
 
@@ -93,7 +91,7 @@
                                 autofocus
                                 autocomplete="username"
                                 placeholder="username"
-                                class="pill-input-field w-full bg-transparent text-[13.5px] font-medium text-[#0f293a] placeholder-[#3b6e75] focus:outline-none"
+                                class="pill-input-field w-full bg-transparent text-[13.5px] font-medium text-[#181B1E] placeholder-[#6B7280] focus:outline-none"
                                 required
                             >
                         </div>
@@ -116,13 +114,13 @@
                                 :type="lihatSandi ? 'text' : 'password'"
                                 autocomplete="current-password"
                                 placeholder="kata sandi"
-                                class="pill-input-field w-full bg-transparent text-[13.5px] font-medium text-[#0f293a] placeholder-[#3b6e75] focus:outline-none"
+                                class="pill-input-field w-full bg-transparent text-[13.5px] font-medium text-[#181B1E] placeholder-[#6B7280] focus:outline-none"
                                 required
                             >
                             <button
                                 type="button"
                                 @click="lihatSandi = !lihatSandi"
-                                class="ml-2 text-[#3b6e75] hover:text-[#0f293a] focus:outline-none cursor-pointer"
+                                class="ml-2 text-[#6B7280] hover:text-[#181B1E] focus:outline-none cursor-pointer"
                                 :title="lihatSandi ? 'Sembunyikan sandi' : 'Lihat sandi'"
                             >
                                 <svg x-show="!lihatSandi" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -145,18 +143,18 @@
                             type="checkbox"
                             name="ingat_sesi"
                             checked
-                            class="h-4 w-4 rounded-[3px] border-0 accent-[#2CC5BC] cursor-pointer"
+                            class="h-4 w-4 rounded-[3px] border-0 accent-[#1F2428] cursor-pointer"
                         >
-                        <span class="text-[11.5px] text-[#55646E] group-hover:text-[#0f293a] transition-colors">
-                            Saya masuk sesuai <span class="text-[#239e97] underline">shift & peran tugas</span>
+                        <span class="text-[11.5px] text-[#6B7280] group-hover:text-[#181B1E] transition-colors">
+                            Saya masuk sesuai <span class="font-semibold text-[#181B1E] underline">shift & peran tugas</span>
                         </span>
                     </label>
 
-                    {{-- Tombol Pill Masuk --}}
+                    {{-- Tombol Pill Masuk Monokrom Gelap --}}
                     <div class="pt-2">
                         <button
                             type="submit"
-                            class="rounded-full bg-[#2CC5BC] hover:bg-[#23aba3] hover:shadow-md hover:-translate-y-[1px] active:translate-y-0 px-9 py-2.5 text-[12px] font-bold tracking-wider text-white uppercase shadow-sm transition-all duration-150 cursor-pointer"
+                            class="rounded-full bg-[#1F2428] hover:bg-[#111417] hover:shadow-md hover:-translate-y-[1px] active:translate-y-0 px-9 py-2.5 text-[12px] font-bold tracking-wider text-white uppercase shadow-sm transition-all duration-150 cursor-pointer"
                         >
                             MASUK
                         </button>
@@ -164,38 +162,38 @@
                 </form>
 
                 {{-- Pintasan Isi Cepat Username Berdasarkan Peran --}}
-                <div class="mt-8 pt-4 border-t border-slate-100">
+                <div class="mt-8 pt-4 border-t border-[#F0F1F4]">
                     <div class="flex items-center justify-between mb-2.5">
-                        <p class="text-[10px] uppercase tracking-wider text-slate-400">Pilih Cepat Username</p>
-                        <span x-show="username" x-cloak class="text-[10.5px] font-medium text-[#239e97]" x-text="'Akun: ' + username"></span>
+                        <p class="text-[10px] uppercase tracking-wider text-[#9CA3AF]">Pilih Cepat Username</p>
+                        <span x-show="username" x-cloak class="text-[10.5px] font-semibold text-[#181B1E]" x-text="'Akun: ' + username"></span>
                     </div>
                     <div class="flex items-center gap-2.5 text-[11px] font-bold text-white">
                         <button
                             type="button"
                             @click="pilihPeran('admin')"
-                            :class="username === 'admin' ? 'ring-2 ring-offset-2 ring-[#3b5998] scale-110' : 'opacity-90 hover:opacity-100 hover:scale-110'"
-                            class="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#3b5998] shadow-xs transition-all cursor-pointer"
+                            :class="username === 'admin' ? 'ring-2 ring-offset-2 ring-[#181B1E] scale-110' : 'opacity-90 hover:opacity-100 hover:scale-110'"
+                            class="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#181B1E] shadow-xs transition-all cursor-pointer"
                             title="Isi username: admin (Admin)"
                         >A</button>
                         <button
                             type="button"
                             @click="pilihPeran('kasir')"
-                            :class="username === 'kasir' ? 'ring-2 ring-offset-2 ring-[#db4437] scale-110' : 'opacity-90 hover:opacity-100 hover:scale-110'"
-                            class="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#db4437] shadow-xs transition-all cursor-pointer"
+                            :class="username === 'kasir' ? 'ring-2 ring-offset-2 ring-[#374151] scale-110' : 'opacity-90 hover:opacity-100 hover:scale-110'"
+                            class="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#374151] shadow-xs transition-all cursor-pointer"
                             title="Isi username: kasir (Kasir)"
                         >K</button>
                         <button
                             type="button"
                             @click="pilihPeran('gudang')"
-                            :class="username === 'gudang' ? 'ring-2 ring-offset-2 ring-[#38a1f3] scale-110' : 'opacity-90 hover:opacity-100 hover:scale-110'"
-                            class="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#38a1f3] shadow-xs transition-all cursor-pointer"
+                            :class="username === 'gudang' ? 'ring-2 ring-offset-2 ring-[#4B5563] scale-110' : 'opacity-90 hover:opacity-100 hover:scale-110'"
+                            class="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#4B5563] shadow-xs transition-all cursor-pointer"
                             title="Isi username: gudang (Gudang)"
                         >G</button>
                         <button
                             type="button"
                             @click="pilihPeran('keuangan')"
-                            :class="username === 'keuangan' ? 'ring-2 ring-offset-2 ring-[#2F7D52] scale-110' : 'opacity-90 hover:opacity-100 hover:scale-110'"
-                            class="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#2F7D52] shadow-xs transition-all cursor-pointer"
+                            :class="username === 'keuangan' ? 'ring-2 ring-offset-2 ring-[#6B7280] scale-110' : 'opacity-90 hover:opacity-100 hover:scale-110'"
+                            class="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#6B7280] shadow-xs transition-all cursor-pointer"
                             title="Isi username: keuangan (Keuangan)"
                         >U</button>
                     </div>
@@ -205,13 +203,13 @@
 
         {{-- Panel Kanan: Gambar Fotografi Toko Ritel + Tipografi Sudut Kanan Bawah --}}
         <div class="relative flex-1 min-h-[240px] md:min-h-full bg-foto-utama flex flex-col justify-end p-8 sm:p-10 text-white overflow-hidden">
-            <div class="absolute inset-0 bg-gradient-to-t from-[#03262e]/80 via-transparent to-black/15 pointer-events-none"></div>
+            <div class="absolute inset-0 bg-gradient-to-t from-[#111315]/85 via-[#181B1E]/20 to-black/20 pointer-events-none"></div>
 
             <div class="relative z-10 text-right mt-auto">
-                <h2 class="text-[24px] sm:text-[28px] font-extrabold tracking-wide uppercase leading-tight drop-shadow-[0_2px_6px_rgba(0,0,0,0.65)]">
+                <h2 class="text-[24px] sm:text-[28px] font-extrabold tracking-wide uppercase leading-tight drop-shadow-[0_2px_6px_rgba(0,0,0,0.75)]">
                     {{ config('toko.nama') }}
                 </h2>
-                <p class="text-[13px] sm:text-[15px] font-semibold tracking-widest uppercase text-white/95 mt-0.5 drop-shadow-[0_1px_4px_rgba(0,0,0,0.65)]">
+                <p class="text-[13px] sm:text-[15px] font-semibold tracking-widest uppercase text-white/95 mt-0.5 drop-shadow-[0_1px_4px_rgba(0,0,0,0.75)]">
                     SISTEM MANAJEMEN RITEL & STOK
                 </p>
             </div>

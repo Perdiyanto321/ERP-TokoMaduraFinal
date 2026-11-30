@@ -20,48 +20,51 @@
         </div>
     </div>
 
-    {{-- 4 Kartu KPI Utama (Kartu Pertama Beraksen Gelap #1F2428 Sesuai Referensi) --}}
+    {{-- 4 Kartu KPI Utama (Putih Semua Secara Default, Berubah Hitam #1F2428 Saat Hover) --}}
     <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-5">
-        {{-- KPI 1: Total Omzet (Kartu Gelap Hero) --}}
-        <div class="rounded-[16px] bg-[#1F2428] p-5 text-white relative overflow-hidden">
-            <div class="absolute -right-6 -top-6 h-24 w-24 rounded-full bg-white/5 pointer-events-none"></div>
-            <p class="text-[13px] font-medium text-[#D1D5DB]">Total Pendapatan</p>
-            <p class="mt-2.5 text-[24px] font-bold tracking-tight angka">{{ \App\Support\Rupiah::format($omzetIni) }}</p>
+        {{-- KPI 1: Total Pendapatan --}}
+        <div class="group rounded-[16px] bg-white hover:bg-[#1F2428] border border-[#E6E8EC] hover:border-[#1F2428] p-5 relative overflow-hidden transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
+            <div class="absolute -right-6 -top-6 h-24 w-24 rounded-full bg-white/5 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none"></div>
+            <p class="text-[13px] font-medium text-[#6B7280] group-hover:text-[#D1D5DB] transition-colors">Total Pendapatan</p>
+            <p class="mt-2.5 text-[24px] font-bold tracking-tight text-[#181B1E] group-hover:text-white angka transition-colors">{{ \App\Support\Rupiah::format($omzetIni) }}</p>
             <div class="mt-2.5 flex items-center gap-1.5 text-[12px]">
-                <span class="font-semibold {{ $persenOmzet >= 0 ? 'text-[#4ADE80]' : 'text-[#F87171]' }}">
+                <span class="font-semibold transition-colors {{ $persenOmzet >= 0 ? 'text-[#16A34A] group-hover:text-[#4ADE80]' : 'text-[#DC2626] group-hover:text-[#F87171]' }}">
                     {{ $persenOmzet >= 0 ? '↗' : '↘' }} {{ abs($persenOmzet) }}%
                 </span>
                 <span class="text-[#9CA3AF]">{{ $labelPeriode }}</span>
             </div>
         </div>
 
-        {{-- KPI 2: Total Transaksi Selesai --}}
-        <div class="rounded-[16px] bg-white border border-[#E6E8EC] p-5">
-            <p class="text-[13px] font-medium text-[#6B7280]">Transaksi Penjualan</p>
-            <p class="mt-2.5 text-[24px] font-bold tracking-tight text-[#181B1E] angka">{{ number_format($trxIni, 0, ',', '.') }}</p>
+        {{-- KPI 2: Transaksi Penjualan --}}
+        <div class="group rounded-[16px] bg-white hover:bg-[#1F2428] border border-[#E6E8EC] hover:border-[#1F2428] p-5 relative overflow-hidden transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
+            <div class="absolute -right-6 -top-6 h-24 w-24 rounded-full bg-white/5 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none"></div>
+            <p class="text-[13px] font-medium text-[#6B7280] group-hover:text-[#D1D5DB] transition-colors">Transaksi Penjualan</p>
+            <p class="mt-2.5 text-[24px] font-bold tracking-tight text-[#181B1E] group-hover:text-white angka transition-colors">{{ number_format($trxIni, 0, ',', '.') }}</p>
             <div class="mt-2.5 flex items-center gap-1.5 text-[12px]">
-                <span class="font-semibold {{ $persenTrx >= 0 ? 'text-[#16A34A]' : 'text-[#DC2626]' }}">
+                <span class="font-semibold transition-colors {{ $persenTrx >= 0 ? 'text-[#16A34A] group-hover:text-[#4ADE80]' : 'text-[#DC2626] group-hover:text-[#F87171]' }}">
                     {{ $persenTrx >= 0 ? '↗' : '↘' }} {{ abs($persenTrx) }}%
                 </span>
                 <span class="text-[#9CA3AF]">{{ $labelPeriode }}</span>
             </div>
         </div>
 
-        {{-- KPI 3: Nilai Pembelian / Kulakan --}}
-        <div class="rounded-[16px] bg-white border border-[#E6E8EC] p-5">
-            <p class="text-[13px] font-medium text-[#6B7280]">Belanja Kulakan (PO)</p>
-            <p class="mt-2.5 text-[24px] font-bold tracking-tight text-[#181B1E] angka">{{ \App\Support\Rupiah::format($totalBelanjaPo) }}</p>
+        {{-- KPI 3: Belanja Kulakan (PO) --}}
+        <div class="group rounded-[16px] bg-white hover:bg-[#1F2428] border border-[#E6E8EC] hover:border-[#1F2428] p-5 relative overflow-hidden transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
+            <div class="absolute -right-6 -top-6 h-24 w-24 rounded-full bg-white/5 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none"></div>
+            <p class="text-[13px] font-medium text-[#6B7280] group-hover:text-[#D1D5DB] transition-colors">Belanja Kulakan (PO)</p>
+            <p class="mt-2.5 text-[24px] font-bold tracking-tight text-[#181B1E] group-hover:text-white angka transition-colors">{{ \App\Support\Rupiah::format($totalBelanjaPo) }}</p>
             <div class="mt-2.5 flex items-center gap-1.5 text-[12px]">
-                <a href="{{ route('po.index') }}" class="font-medium text-[#2F7D52] hover:underline">Lihat daftar PO &rarr;</a>
+                <a href="{{ route('po.index') }}" class="font-medium text-[#2F7D52] group-hover:text-[#4ADE80] hover:underline transition-colors">Lihat daftar PO &rarr;</a>
             </div>
         </div>
 
         {{-- KPI 4: Piutang Kasbon Aktif --}}
-        <div class="rounded-[16px] bg-white border border-[#E6E8EC] p-5">
-            <p class="text-[13px] font-medium text-[#6B7280]">Piutang Kasbon Aktif</p>
-            <p class="mt-2.5 text-[24px] font-bold tracking-tight text-[#181B1E] angka">{{ \App\Support\Rupiah::format($totalPiutang) }}</p>
+        <div class="group rounded-[16px] bg-white hover:bg-[#1F2428] border border-[#E6E8EC] hover:border-[#1F2428] p-5 relative overflow-hidden transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
+            <div class="absolute -right-6 -top-6 h-24 w-24 rounded-full bg-white/5 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none"></div>
+            <p class="text-[13px] font-medium text-[#6B7280] group-hover:text-[#D1D5DB] transition-colors">Piutang Kasbon Aktif</p>
+            <p class="mt-2.5 text-[24px] font-bold tracking-tight text-[#181B1E] group-hover:text-white angka transition-colors">{{ \App\Support\Rupiah::format($totalPiutang) }}</p>
             <div class="mt-2.5 flex items-center gap-1.5 text-[12px]">
-                <span class="font-semibold text-[#B56A1C]">{{ $jumlahMenipis }} produk</span>
+                <span class="font-semibold text-[#B56A1C] group-hover:text-[#FBBF24] transition-colors">{{ $jumlahMenipis }} produk</span>
                 <span class="text-[#9CA3AF]">perlu restok segera</span>
             </div>
         </div>
