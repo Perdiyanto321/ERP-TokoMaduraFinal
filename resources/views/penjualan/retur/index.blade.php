@@ -31,8 +31,8 @@
                         <th class="px-4 py-2.5">Nomor Retur</th>
                         <th class="px-4 py-2.5">Struk Asal</th>
                         <th class="px-4 py-2.5">Tanggal</th>
-                        <th class="px-4 py-2.5">Penyelesaian</th>
-                        <th class="px-4 py-2.5 angka">Nilai Retur</th>
+                        <th class="px-4 py-2.5">Status</th>
+                        <th class="px-4 py-2.5 angka">Nilai Refund</th>
                     </tr>
                 </x-slot:head>
                 @forelse ($daftarRetur as $r)
@@ -40,8 +40,8 @@
                         <td class="px-4 py-2 font-mono text-[13px] font-semibold">{{ $r->nomor }}</td>
                         <td class="px-4 py-2 font-mono text-[13px]">{{ $r->penjualan?->nomor_struk }}</td>
                         <td class="px-4 py-2 text-[13px] text-[#6B7280]">{{ $r->tanggal->format('d/m/Y H:i') }}</td>
-                        <td class="px-4 py-2 text-[13px] capitalize">{{ str_replace('_', ' ', $r->penyelesaian) }}</td>
-                        <td class="px-4 py-2 angka font-semibold">{{ \App\Support\Rupiah::format($r->total_retur) }}</td>
+                        <td class="px-4 py-2 text-[13px] capitalize">{{ $r->status }}</td>
+                        <td class="px-4 py-2 angka font-semibold">{{ \App\Support\Rupiah::format($r->nilai_refund) }}</td>
                     </tr>
                 @empty
                     <tr>

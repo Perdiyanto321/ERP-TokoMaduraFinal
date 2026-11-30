@@ -5,6 +5,8 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+
 
 class Penjualan extends Model
 {
@@ -63,6 +65,11 @@ class Penjualan extends Model
         return $this->hasMany(Pembayaran::class, 'penjualan_id');
     }
 
+    public function piutang(): HasOne
+    {
+        return $this->hasOne(Piutang::class, 'penjualan_id');
+    }
+
     public function getKembalianAttribute(): float
     {
         if ($this->jenis_bayar === 'kasbon') {
@@ -71,4 +78,33 @@ class Penjualan extends Model
 
         return max(0.0, (float) $this->jumlah_dibayar - (float) $this->total);
     }
+    public function getNomorStrukAttribute(): string
+    {
+        return (string) $this->nomor;
+    }
+
+    public function getMetodeBayarAttribute(): string
+    {
+        return (string) $this->jenis_bayar;
+    }
+
+    public function getSubtotalAttribute(): float
+    {
+        if ($this->relationLoaded('detail')) {
+            return (float) $this->detail->sum(
+                fn ($detail) => (float) $detail->subtotal
+            );
+        }
+
+        return (float) $this->detail()->get()->sum(
+            fn ($detail) => (float) $detail->subtotal
+        );
+    }
+
+    public function getDiskonAttribute(): float
+    {
+        return max(0.0, $this->subtotal - (float) $this->total);
+    }
+
+    
 }

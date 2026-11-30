@@ -20,6 +20,7 @@ class PerbaruiProdukRequest extends FormRequest
             'kategori_id' => ['required', 'integer', Rule::exists('kategori', 'id')],
             'kode' => ['required', 'string', 'max:30', Rule::unique('produk', 'kode')->ignore($produkId)],
             'nama' => ['required', 'string', 'max:150'],
+            'gambar' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'satuan' => ['required', 'string', 'max:30'],
             'satuan_beli' => ['required', 'string', 'max:30'],
             'isi_per_satuan_beli' => ['required', 'integer', 'min:1'],

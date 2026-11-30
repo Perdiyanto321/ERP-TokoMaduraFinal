@@ -23,7 +23,7 @@
             }
         }"
     >
-        <form method="POST" action="{{ $modeEdit ? route('produk.perbarui', $produk) : route('produk.simpan') }}">
+        <form method="POST" enctype="multipart/form-data" action="{{ $modeEdit ? route('produk.perbarui', $produk) : route('produk.simpan') }}">
             @csrf
             @if ($modeEdit)
                 @method('PUT')
@@ -95,6 +95,43 @@
                                         <p class="mt-1 text-[11px] text-[#B03A2E]">{{ $message }}</p>
                                     @enderror
                                 </div>
+
+                                <div class="sm:col-span-12">
+                                    <label for="gambar" class="block text-[12px] font-medium text-[#374151] mb-1">
+                                        Foto Produk
+                                    </label>
+
+                                    <input
+                                        id="gambar"
+                                        name="gambar"
+                                        type="file"
+                                        accept=".jpg,.jpeg,.png,.webp"
+                                        class="input-kontrol text-[13px]"
+                                        @change="
+                                            const file = $event.target.files[0];
+                                            if (file) {
+                                                $refs.preview.src = URL.createObjectURL(file);
+                                                $refs.preview.classList.remove('hidden');
+                                            }
+                                        "
+                                    >
+
+                                    <img
+                                        x-ref="preview"
+                                        src="{{ $modeEdit ? $produk->gambar_url : '' }}"
+                                        alt="Pratinjau foto produk"
+                                        class="mt-3 h-24 w-24 rounded-lg object-cover border border-[#E6E8EC] {{ $modeEdit ? '' : 'hidden' }}"
+                                    >
+
+                                    <p class="mt-1 text-[11px] text-[#6B7280]">
+                                        Format JPG, JPEG, PNG, atau WEBP. Maksimal 2 MB.
+                                    </p>
+
+                                    @error('gambar')
+                                        <p class="mt-1 text-[11px] text-[#B03A2E]">{{ $message }}</p>
+                                    @enderror
+                                </div>
+
                             </div>
 
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">

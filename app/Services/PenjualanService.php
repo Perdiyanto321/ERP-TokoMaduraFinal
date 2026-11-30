@@ -8,9 +8,11 @@ use App\Models\Pembayaran;
 use App\Models\Penjualan;
 use App\Models\Piutang;
 use App\Models\Produk;
+use App\Models\ReturPenjualan;
 use App\Support\NomorDokumen;
 use DomainException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class PenjualanService
 {
@@ -102,15 +104,13 @@ class PenjualanService
             $penjualan = Penjualan::create([
                 'kasir_id' => $userId,
                 'pelanggan_id' => $pelangganId,
-                'nomor_struk' => NomorDokumen::buat('TRX', 'penjualan', 'nomor_struk'),
+                'nomor' => NomorDokumen::buat('TRX', 'penjualan', 'nomor'),
                 'tanggal' => now(),
-                'metode_bayar' => $metode,
-                'subtotal' => $subtotal,
-                'diskon' => $diskon,
+                'jenis_bayar' => $metode,
                 'total' => $total,
-                'bayar' => $bayar,
-                'kembalian' => $kembalian,
+                'jumlah_dibayar' => $bayar,
                 'status' => 'selesai',
+                'idempotency_key' => (string) Str::uuid(),
             ]);
 
             foreach ($barisSiap as $baris) {
@@ -122,8 +122,7 @@ class PenjualanService
                     'produk_id' => $produk->id,
                     'qty' => $baris['qty'],
                     'harga_jual' => $baris['harga_jual'],
-                    'hpp_saat_itu' => $baris['hpp_saat_itu'],
-                    'subtotal' => $baris['subtotal'],
+                    'hpp' => $baris['hpp_saat_itu'],
                 ]);
 
                 $this->inventoriService->ubahStok(
@@ -157,7 +156,7 @@ class PenjualanService
             }
 
             $this->logService->catat('transaksi_penjualan', 'penjualan', $penjualan->id, [
-                'nomor_struk' => $penjualan->nomor_struk,
+                'nomor_struk' => $penjualan->nomor,
                 'metode' => $metode,
                 'total' => $total,
             ], $userId);
@@ -179,7 +178,7 @@ class PenjualanService
                 throw new DomainException('Transaksi yang sudah memiliki retur tidak dapat dibatalkan.');
             }
 
-            if ($penjualan->metode_bayar === 'kasbon') {
+            if ($penjualan->jenis_bayar === 'kasbon') {
                 $piutang = Piutang::where('penjualan_id', $penjualan->id)->lockForUpdate()->first();
                 if ($piutang) {
                     if ((float) $piutang->sisa < (float) $piutang->jumlah) {
@@ -216,7 +215,7 @@ class PenjualanService
             $penjualan->save();
 
             $this->logService->catat('batalkan_penjualan', 'penjualan', $penjualan->id, [
-                'nomor_struk' => $penjualan->nomor_struk,
+                'nomor_struk' => $penjualan->nomor,
                 'alasan' => $alasan,
             ], $userId);
 

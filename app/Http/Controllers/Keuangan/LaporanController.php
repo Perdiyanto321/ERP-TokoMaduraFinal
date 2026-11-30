@@ -25,7 +25,7 @@ class LaporanController extends Controller
 
         $totalRetur = (float) ReturPenjualan::whereDate('tanggal', '>=', $dari)
             ->whereDate('tanggal', '<=', $sampai)
-            ->sum('total_retur');
+            ->sum('nilai_refund');
 
         $omzetBersih = $omzetKotor - $totalRetur;
 
@@ -33,7 +33,7 @@ class LaporanController extends Controller
             $q->where('status', 'selesai')
                 ->whereDate('tanggal', '>=', $dari)
                 ->whereDate('tanggal', '<=', $sampai);
-        })->selectRaw('COALESCE(SUM(qty * hpp_saat_itu), 0) as total_hpp')->value('total_hpp');
+        })->selectRaw('COALESCE(SUM(qty * hpp), 0) as total_hpp')->value('total_hpp');
 
         $labaKotor = $omzetBersih - $hppTerjual;
 
@@ -49,7 +49,7 @@ class LaporanController extends Controller
                     ->whereDate('tanggal', '>=', $dari)
                     ->whereDate('tanggal', '<=', $sampai);
             })
-            ->selectRaw('produk_id, SUM(qty) as total_qty, SUM(subtotal) as total_omzet, SUM(qty * hpp_saat_itu) as total_hpp')
+            ->selectRaw('produk_id, SUM(qty) as total_qty, SUM(qty * harga_jual) as total_omzet, SUM(qty * hpp) as total_hpp')
             ->groupBy('produk_id')
             ->orderByDesc('total_qty')
             ->limit(10)

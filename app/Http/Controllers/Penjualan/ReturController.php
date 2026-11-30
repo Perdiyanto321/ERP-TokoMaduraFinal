@@ -21,7 +21,7 @@ class ReturController extends Controller
 
     public function index(Request $request): View
     {
-        $daftarRetur = ReturPenjualan::with(['penjualan.pelanggan', 'pemroses.karyawan'])
+        $daftarRetur = ReturPenjualan::with(['penjualan.pelanggan', 'pengaju.karyawan', 'penyetuju.karyawan'])
             ->withCount('detail')
             ->orderByDesc('tanggal')
             ->paginate(20);
@@ -46,7 +46,7 @@ class ReturController extends Controller
         $penjualan->load(['detail.produk', 'pelanggan', 'piutang']);
 
         $sudahDireturMap = DetailRetur::whereIn('detail_penjualan_id', $penjualan->detail->pluck('id'))
-            ->selectRaw('detail_penjualan_id, SUM(qty_retur) as total_retur')
+            ->selectRaw('detail_penjualan_id, SUM(qty) as total_retur')
             ->groupBy('detail_penjualan_id')
             ->pluck('total_retur', 'detail_penjualan_id');
 

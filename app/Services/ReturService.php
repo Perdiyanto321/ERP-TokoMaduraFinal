@@ -24,20 +24,23 @@ class ReturService
     public function prosesRetur(int $penjualanId, array $itemsRetur, string $alasan, int $userId): ReturPenjualan
     {
         return DB::transaction(function () use ($penjualanId, $itemsRetur, $alasan, $userId) {
-            $penjualan = Penjualan::with('detail')->whereKey($penjualanId)->lockForUpdate()->firstOrFail();
+            $penjualan = Penjualan::with('detail')
+                ->whereKey($penjualanId)
+                ->lockForUpdate()
+                ->firstOrFail();
 
             if ($penjualan->status !== 'selesai') {
                 throw new DomainException('Hanya transaksi berstatus selesai yang dapat diretur.');
             }
 
-            // Aturan Bisnis D-10: Maksimal 10 hari sejak tanggal transaksi
             if ($penjualan->tanggal->diffInDays(now()) > self::BATAS_HARI_RETUR) {
                 throw new DomainException('Batas waktu retur (maksimal 10 hari sejak transaksi) telah terlampaui.');
             }
 
             $daftarDetail = $penjualan->detail->keyBy('id');
+
             $sudahDireturMap = DetailRetur::whereIn('detail_penjualan_id', $daftarDetail->keys())
-                ->selectRaw('detail_penjualan_id, SUM(qty_retur) as total_retur')
+                ->selectRaw('detail_penjualan_id, SUM(qty) as total_retur')
                 ->groupBy('detail_penjualan_id')
                 ->pluck('total_retur', 'detail_penjualan_id');
 
@@ -46,12 +49,14 @@ class ReturService
 
             foreach ($itemsRetur as $detailId => $baris) {
                 $qtyRetur = (int) ($baris['qty'] ?? 0);
+
                 if ($qtyRetur <= 0) {
                     continue;
                 }
 
                 /** @var DetailPenjualan|null $detailJual */
                 $detailJual = $daftarDetail->get((int) $detailId);
+
                 if (! $detailJual) {
                     throw new DomainException('Item transaksi tidak ditemukan.');
                 }
@@ -63,15 +68,17 @@ class ReturService
                     throw new DomainException("Qty retur melebihi sisa item yang dapat diretur (maksimal {$sisaBisaRetur}).");
                 }
 
-                $kondisi = ($baris['kondisi'] ?? 'layak_jual') === 'rusak' ? 'rusak' : 'layak_jual';
+                $kondisi = ($baris['kondisi'] ?? 'layak_jual') === 'rusak'
+                    ? 'rusak'
+                    : 'layak_jual';
+
                 $subtotalRetur = (float) $detailJual->harga_jual * $qtyRetur;
                 $totalNilaiRetur += $subtotalRetur;
 
                 $barisValid[] = [
                     'detail_jual' => $detailJual,
-                    'qty_retur' => $qtyRetur,
+                    'qty' => $qtyRetur,
                     'kondisi' => $kondisi,
-                    'subtotal' => $subtotalRetur,
                 ];
             }
 
@@ -79,26 +86,26 @@ class ReturService
                 throw new DomainException('Isi minimal 1 barang yang akan diretur.');
             }
 
-            // Tentukan penyelesaian: potong piutang jika masih ada sisa kasbon, atau kembalikan tunai
             $piutang = $penjualan->metode_bayar === 'kasbon'
                 ? Piutang::where('penjualan_id', $penjualan->id)->lockForUpdate()->first()
                 : null;
 
-            $penyelesaian = ($piutang && (float) $piutang->sisa >= $totalNilaiRetur)
-                ? 'potong_piutang'
-                : 'tunai_kembali';
+            $potongPiutang = $piutang && (float) $piutang->sisa >= $totalNilaiRetur;
 
             $retur = ReturPenjualan::create([
                 'penjualan_id' => $penjualan->id,
-                'diproses_oleh' => $userId,
+                'diajukan_oleh' => $userId,
+                'disetujui_oleh' => $userId,
                 'nomor' => NomorDokumen::buat('RTR', 'retur_penjualan', 'nomor'),
                 'tanggal' => now(),
-                'penyelesaian' => $penyelesaian,
-                'total_retur' => $totalNilaiRetur,
                 'alasan' => $alasan,
+                'status' => 'disetujui',
+                'nilai_refund' => $totalNilaiRetur,
             ]);
 
-            usort($barisValid, fn ($a, $b) => $a['detail_jual']->produk_id <=> $b['detail_jual']->produk_id);
+            usort($barisValid, fn ($a, $b) =>
+                $a['detail_jual']->produk_id <=> $b['detail_jual']->produk_id
+            );
 
             foreach ($barisValid as $b) {
                 /** @var DetailPenjualan $dj */
@@ -107,16 +114,14 @@ class ReturService
                 DetailRetur::create([
                     'retur_id' => $retur->id,
                     'detail_penjualan_id' => $dj->id,
-                    'qty_retur' => $b['qty_retur'],
+                    'qty' => $b['qty'],
                     'kondisi' => $b['kondisi'],
-                    'subtotal' => $b['subtotal'],
                 ]);
 
-                // Kembalikan stok hanya jika kondisi barang layak_jual
                 if ($b['kondisi'] === 'layak_jual') {
                     $this->inventoriService->ubahStok(
                         produkId: $dj->produk_id,
-                        qtyBertanda: $b['qty_retur'],
+                        qtyBertanda: $b['qty'],
                         jenis: 'retur',
                         userId: $userId,
                         sumberTipe: 'retur_penjualan',
@@ -125,7 +130,7 @@ class ReturService
                 }
             }
 
-            if ($penyelesaian === 'potong_piutang' && $piutang) {
+            if ($potongPiutang && $piutang) {
                 $piutang->sisa = max(0, (float) $piutang->sisa - $totalNilaiRetur);
                 $piutang->status = $piutang->sisa <= 0 ? 'lunas' : 'sebagian';
                 $piutang->save();
@@ -144,7 +149,7 @@ class ReturService
                 'nomor_retur' => $retur->nomor,
                 'nomor_struk' => $penjualan->nomor_struk,
                 'total_retur' => $totalNilaiRetur,
-                'penyelesaian' => $penyelesaian,
+                'penyelesaian' => $potongPiutang ? 'potong_piutang' : 'tunai_kembali',
             ], $userId);
 
             return $retur;

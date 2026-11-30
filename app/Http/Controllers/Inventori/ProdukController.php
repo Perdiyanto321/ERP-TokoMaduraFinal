@@ -13,7 +13,10 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 use Illuminate\View\View;
+
+
 
 class ProdukController extends Controller
 {
@@ -69,7 +72,7 @@ class ProdukController extends Controller
         $stokAwal = (int) ($data['stok_awal'] ?? 0);
         $hppAwal = round((float) $data['harga_beli'] / (int) $data['isi_per_satuan_beli'], 2);
 
-        DB::transaction(function () use ($data, $stokAwal, $hppAwal) {
+        DB::transaction(function () use ($data, $stokAwal, $hppAwal, $request) {
             $produk = Produk::create([
                 'kategori_id' => $data['kategori_id'],
                 'kode' => strtoupper($data['kode']),
@@ -85,6 +88,23 @@ class ProdukController extends Controller
                 'stok_target' => $data['stok_target'],
                 'status' => $data['status'],
             ]);
+
+            // Upload foto produk jika pengguna memilih gambar
+            if ($request->hasFile('gambar')) {
+                $folderGambar = public_path('images/produk');
+
+                // Buat folder jika belum tersedia
+                File::ensureDirectoryExists($folderGambar);
+
+                // Ambil ekstensi file gambar
+                $ekstensi = $request->file('gambar')->extension();
+
+                // Nama file menggunakan kode produk
+                $namaFile = $produk->kode . '.' . $ekstensi;
+
+                // Pindahkan gambar ke folder tujuan
+                $request->file('gambar')->move($folderGambar, $namaFile);
+            }
 
             if ($stokAwal > 0) {
                 $this->inventoriService->ubahStok(
@@ -124,6 +144,7 @@ class ProdukController extends Controller
     {
         $data = $request->validated();
         $hargaJualLama = (float) $produk->harga_jual;
+        $kodeLama = $produk->kode;
 
         $produk->update([
             'kategori_id' => $data['kategori_id'],
@@ -138,6 +159,29 @@ class ProdukController extends Controller
             'stok_target' => $data['stok_target'],
             'status' => $data['status'],
         ]);
+
+        // Ganti foto produk jika pengguna mengunggah foto baru
+        if ($request->hasFile('gambar')) {
+            $folderGambar = public_path('images/produk');
+
+            // Buat folder jika belum tersedia
+            File::ensureDirectoryExists($folderGambar);
+
+            // Hapus foto lama berdasarkan kode sebelumnya
+            foreach (['jpg', 'jpeg', 'png', 'webp'] as $ext) {
+                $fotoLama = $folderGambar . '/' . $kodeLama . '.' . $ext;
+
+                if (File::exists($fotoLama)) {
+                    File::delete($fotoLama);
+                }
+            }
+
+            // Simpan foto baru menggunakan kode produk terbaru
+            $ekstensi = $request->file('gambar')->extension();
+            $namaFile = $produk->kode . '.' . $ekstensi;
+
+            $request->file('gambar')->move($folderGambar, $namaFile);
+        }
 
         $this->logService->catat('ubah_produk', 'produk', $produk->id, [
             'kode' => $produk->kode,

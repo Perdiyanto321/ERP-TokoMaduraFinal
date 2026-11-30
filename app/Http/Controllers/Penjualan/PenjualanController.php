@@ -25,11 +25,11 @@ class PenjualanController extends Controller
             ->orderByDesc('id');
 
         if ($request->filled('cari')) {
-            $query->where('nomor_struk', 'like', '%' . $request->string('cari') . '%');
+            $query->where('nomor', 'like', '%' . $request->string('cari') . '%');
         }
 
         if ($request->filled('metode')) {
-            $query->where('metode_bayar', $request->string('metode'));
+            $query->where('jenis_bayar', $request->string('metode'));
         }
 
         if ($request->filled('tanggal')) {

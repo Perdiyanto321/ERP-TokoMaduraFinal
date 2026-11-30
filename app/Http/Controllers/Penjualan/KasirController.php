@@ -108,8 +108,8 @@ class KasirController extends Controller
 
             return response()->json([
                 'sukses' => true,
-                'pesan' => "Transaksi {$penjualan->nomor_struk} berhasil disimpan.",
-                'nomor_struk' => $penjualan->nomor_struk,
+                'pesan' => "Transaksi {$penjualan->nomor} berhasil disimpan.",
+                'nomor_struk' => $penjualan->nomor,
                 'redirect_struk' => route('penjualan.detail', $penjualan),
             ]);
         } catch (DomainException $e) {

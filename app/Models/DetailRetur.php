@@ -12,14 +12,12 @@ class DetailRetur extends Model
     protected $fillable = [
         'retur_id',
         'detail_penjualan_id',
-        'qty_retur',
+        'qty',
         'kondisi',
-        'subtotal',
     ];
 
     protected $casts = [
-        'qty_retur' => 'integer',
-        'subtotal' => 'decimal:2',
+        'qty' => 'integer',
     ];
 
     public function retur(): BelongsTo
