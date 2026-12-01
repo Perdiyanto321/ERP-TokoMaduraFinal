@@ -7,18 +7,21 @@ use App\Models\Kategori;
 use App\Models\Pelanggan;
 use App\Models\Piutang;
 use App\Models\Produk;
+use App\Services\MidtransService;
 use App\Services\PenjualanService;
 use DomainException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class KasirController extends Controller
 {
     public function __construct(
-        private readonly PenjualanService $penjualanService
+        private readonly PenjualanService $penjualanService,
+        private readonly MidtransService $midtransService
     ) {}
 
     public function index(): View
@@ -37,7 +40,7 @@ class KasirController extends Controller
                     'satuan' => $p->satuan,
                     'harga_jual' => (float) $p->harga_jual,
                     'stok' => (int) $p->stok,
-                    'gambar_url' => $this->resolveGambarLokal($p),
+                    'gambar_url' => $p->gambar_url,
                 ];
             });
 
@@ -64,31 +67,34 @@ class KasirController extends Controller
         return view('penjualan.kasir.index', compact('daftarProduk', 'daftarKategori', 'daftarPelanggan'));
     }
 
-    private function resolveGambarLokal(Produk $produk): string
+    public function buatQris(Request $request): JsonResponse
     {
-        // 1. Cek jika ada foto khusus per kode produk di public/images/produk/
-        foreach (['jpg', 'jpeg', 'png', 'webp', 'svg'] as $ext) {
-            $relatif = "images/produk/{$produk->kode}.{$ext}";
-            if (file_exists(public_path($relatif))) {
-                return asset($relatif);
-            }
+        $nominal = (int) round((float) $request->input('nominal', 0));
+        if ($nominal < 100) {
+            return response()->json([
+                'sukses' => false,
+                'pesan' => 'Nominal transaksi QRIS minimal Rp100.',
+            ], 422);
         }
 
-        // 2. Cocokkan berdasarkan kata kunci nama / kategori ke ilustrasi lokal
-        $teks = strtolower($produk->nama . ' ' . ($produk->kategori?->nama ?? ''));
+        $orderId = 'POS-' . now()->format('YmdHis') . '-' . strtoupper(Str::random(4));
+        $hasil = $this->midtransService->buatQris($orderId, $nominal);
 
-        $ikon = match (true) {
-            str_contains($teks, 'lpg') || str_contains($teks, 'gas') => 'lpg.svg',
-            str_contains($teks, 'kopi') => 'kopi.svg',
-            str_contains($teks, 'mie') || str_contains($teks, 'indomie') || str_contains($teks, 'sarden') => 'mie.svg',
-            str_contains($teks, 'rokok') || str_contains($teks, 'surya') || str_contains($teks, 'sampoerna') => 'rokok.svg',
-            str_contains($teks, 'sabun') || str_contains($teks, 'rinso') || str_contains($teks, 'sampo') || str_contains($teks, 'rumah tangga') => 'kebersihan.svg',
-            str_contains($teks, 'air') || str_contains($teks, 'teh') || str_contains($teks, 'minum') => 'minuman.svg',
-            str_contains($teks, 'beras') || str_contains($teks, 'gula') || str_contains($teks, 'minyak') || str_contains($teks, 'telur') || str_contains($teks, 'sembako') => 'sembako.svg',
-            default => 'default.svg',
-        };
+        return response()->json($hasil);
+    }
 
-        return asset("images/produk/{$ikon}");
+    public function cekStatusQris(Request $request): JsonResponse
+    {
+        $orderId = (string) $request->input('order_id', '');
+        if ($orderId === '') {
+            return response()->json(['lunas' => false, 'status' => 'invalid'], 422);
+        }
+
+        if ($request->boolean('simulasikan_lunas')) {
+            $this->midtransService->tandaiLunasSimulasi($orderId);
+        }
+
+        return response()->json($this->midtransService->cekStatus($orderId));
     }
 
     public function simpan(Request $request): JsonResponse

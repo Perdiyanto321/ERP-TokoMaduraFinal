@@ -51,6 +51,8 @@ Route::middleware(['auth', 'peran'])->group(function () {
     Route::middleware('peran:admin,kasir')->group(function () {
         Route::get('/kasir', [KasirController::class, 'index'])->name('kasir.index');
         Route::post('/kasir', [KasirController::class, 'simpan'])->name('kasir.simpan');
+        Route::post('/kasir/qris/buat', [KasirController::class, 'buatQris'])->name('kasir.qris.buat');
+        Route::post('/kasir/qris/cek', [KasirController::class, 'cekStatusQris'])->name('kasir.qris.cek');
 
         Route::get('/penjualan', [PenjualanController::class, 'index'])->name('penjualan.index');
         Route::get('/penjualan/{penjualan}', [PenjualanController::class, 'detail'])->name('penjualan.detail');
@@ -63,6 +65,9 @@ Route::middleware(['auth', 'peran'])->group(function () {
         Route::get('/kasbon', [KasbonController::class, 'index'])->name('kasbon.index');
         Route::post('/kasbon/pelanggan', [KasbonController::class, 'simpanPelanggan'])->name('kasbon.pelanggan.simpan');
         Route::post('/kasbon/{piutang}/bayar', [KasbonController::class, 'bayarCicilan'])->name('kasbon.bayar');
+        Route::post('/kasbon/{piutang}/qris/buat', [KasbonController::class, 'buatQrisPelunasan'])->name('kasbon.qris.buat');
+        Route::post('/kasbon/{piutang}/qris/cek', [KasbonController::class, 'cekQrisPelunasan'])->name('kasbon.qris.cek');
+        Route::post('/kasbon/{piutang}/wa', [KasbonController::class, 'kirimPengingatWa'])->name('kasbon.wa');
     });
 
     Route::middleware('peran:admin,gudang')->group(function () {
@@ -75,6 +80,7 @@ Route::middleware(['auth', 'peran'])->group(function () {
         Route::post('/produk', [ProdukController::class, 'simpan'])->name('produk.simpan');
         Route::get('/produk/{produk}/edit', [ProdukController::class, 'edit'])->name('produk.edit');
         Route::put('/produk/{produk}', [ProdukController::class, 'perbarui'])->name('produk.perbarui');
+        Route::delete('/produk/{produk}', [ProdukController::class, 'hapus'])->name('produk.hapus');
 
         Route::get('/stok', [StokController::class, 'index'])->name('stok.index');
         Route::post('/stok/penyesuaian', [StokController::class, 'ajukanPenyesuaian'])->name('stok.penyesuaian.ajukan');

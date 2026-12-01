@@ -1,4 +1,4 @@
-<x-app-layout judul="Kasir & Penjualan (POS)" subjudul="Pemindaian barcode, transaksi ritel cepat, dan cetak struk pembayaran">
+<x-app-layout judul="Kasir & Penjualan (POS)" subjudul="Pemindaian barcode, transaksi ritel cepat, QRIS dinamis, dan cetak struk">
     <style>
         .input-cari-polos,
         .input-cari-polos:focus,
@@ -23,6 +23,12 @@
             jumlahBayar: 0,
             sedangProses: false,
             pesanError: '',
+
+            // State Modal QRIS Dinamis Midtrans
+            modalQris: false,
+            qrisData: { order_id: '', qr_url: '', nominal: 0, mode: 'simulasi' },
+            statusQrisText: 'Menunggu pelanggan memindai kode QRIS...',
+            timerPolling: null,
 
             get produkTersaring() {
                 const q = this.kataCari.trim().toLowerCase();
@@ -103,7 +109,7 @@
                 return 'Rp' + Number(n || 0).toLocaleString('id-ID');
             },
 
-            async simpanTransaksi() {
+            async mulaiCheckout() {
                 this.pesanError = '';
                 if (this.keranjang.length === 0) {
                     this.pesanError = 'Keranjang belanja masih kosong.';
@@ -118,6 +124,92 @@
                     return;
                 }
 
+                // Jika metode QRIS/Tf, generate QRIS Dinamis Midtrans terlebih dahulu
+                if (this.metodeBayar === 'transfer') {
+                    await this.bukaQrisMidtrans();
+                    return;
+                }
+
+                await this.simpanTransaksiFinal();
+            },
+
+            async bukaQrisMidtrans() {
+                this.sedangProses = true;
+                try {
+                    const res = await fetch('{{ route('kasir.qris.buat') }}', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content
+                        },
+                        body: JSON.stringify({ nominal: this.grandTotal })
+                    });
+                    const hasil = await res.json();
+                    if (!res.ok || !hasil.sukses) {
+                        this.pesanError = hasil.pesan || 'Gagal membuat QRIS Midtrans.';
+                        this.sedangProses = false;
+                        return;
+                    }
+
+                    this.qrisData = hasil;
+                    this.statusQrisText = 'Menunggu pembayaran QRIS dari pelanggan...';
+                    this.modalQris = true;
+                    this.sedangProses = false;
+                    this.mulaiPollingQris();
+                } catch (e) {
+                    this.pesanError = 'Gagal terhubung ke layanan pembayaran.';
+                    this.sedangProses = false;
+                }
+            },
+
+            mulaiPollingQris() {
+                this.hentikanPollingQris();
+                this.timerPolling = setInterval(async () => {
+                    if (!this.modalQris || !this.qrisData.order_id) return;
+                    await this.cekPembayaranQris(false);
+                }, 3000);
+            },
+
+            hentikanPollingQris() {
+                if (this.timerPolling) {
+                    clearInterval(this.timerPolling);
+                    this.timerPolling = null;
+                }
+            },
+
+            tutupModalQris() {
+                this.hentikanPollingQris();
+                this.modalQris = false;
+            },
+
+            async cekPembayaranQris(simulasikan = false) {
+                try {
+                    const res = await fetch('{{ route('kasir.qris.cek') }}', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content
+                        },
+                        body: JSON.stringify({
+                            order_id: this.qrisData.order_id,
+                            simulasikan_lunas: simulasikan
+                        })
+                    });
+                    const hasil = await res.json();
+                    if (hasil.lunas) {
+                        this.hentikanPollingQris();
+                        this.statusQrisText = 'Pembayaran diterima! Mencetak struk...';
+                        this.modalQris = false;
+                        await this.simpanTransaksiFinal();
+                    }
+                } catch (e) {
+                    // Abaikan gangguan polling sementara
+                }
+            },
+
+            async simpanTransaksiFinal() {
                 this.sedangProses = true;
                 try {
                     const res = await fetch('{{ route('kasir.simpan') }}', {
@@ -152,7 +244,6 @@
     >
         {{-- Panel Kiri (8 Kolom): Pencarian Bersih, Pill Kategori, & Katalog Produk --}}
         <div class="md:col-span-8 space-y-4">
-            {{-- Bar Pencarian Tanpa Border Dalam & Filter Kategori --}}
             <div class="rounded-[16px] bg-white border border-[#E6E8EC] p-4 space-y-3">
                 <div class="flex items-center gap-2.5 rounded-[12px] bg-[#F3F4F6] focus-within:bg-[#ECEEF2] px-3.5 py-2.5 transition">
                     <svg class="w-4 h-4 text-[#6B7280] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -176,7 +267,6 @@
                     >&times;</button>
                 </div>
 
-                {{-- Pill Filter Kategori --}}
                 <div class="flex items-center gap-1.5 overflow-x-auto tanpa-scrollbar pt-0.5">
                     <button
                         type="button"
@@ -199,7 +289,6 @@
                 </div>
             </div>
 
-            {{-- Grid Katalog Produk --}}
             <div class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3">
                 <template x-for="p in produkTersaring" :key="p.id">
                     <button
@@ -240,7 +329,6 @@
 
         {{-- Panel Kanan (4 Kolom): Keranjang Transaksi Full Tinggi Layar --}}
         <div class="md:col-span-4 md:sticky md:top-4 md:h-[calc(100vh-88px)] rounded-[16px] bg-white border border-[#E6E8EC] overflow-hidden flex flex-col justify-between">
-            {{-- Header Keranjang --}}
             <div class="shrink-0 px-4 py-3.5 border-b border-[#F0F1F4] flex items-center justify-between">
                 <div class="flex items-center gap-2">
                     <h2 class="text-[15px] font-bold text-[#181B1E]">Keranjang</h2>
@@ -254,7 +342,6 @@
                 </button>
             </div>
 
-            {{-- Daftar Item Keranjang (Mengisi Penuh Ruang Tengah Kartu) --}}
             <div class="flex-1 overflow-y-auto tanpa-scrollbar px-4 flex flex-col">
                 <template x-if="keranjang.length === 0">
                     <div class="my-auto py-12 text-center">
@@ -282,13 +369,11 @@
                 </div>
             </div>
 
-            {{-- Panel Pembayaran Menempel di Bawah Kartu --}}
             <div class="shrink-0 p-4 border-t border-[#E6E8EC] bg-[#FAFAFB] space-y-3">
                 <template x-if="pesanError">
                     <div class="rounded-[8px] bg-red-50 border border-red-200 px-2.5 py-1.5 text-[11.5px] font-medium text-[#B03A2E]" x-text="pesanError"></div>
                 </template>
 
-                {{-- Metode Bayar --}}
                 <div class="grid grid-cols-3 gap-1.5">
                     @foreach (['tunai' => 'Tunai', 'transfer' => 'QRIS/Tf', 'kasbon' => 'Kasbon'] as $mKey => $mLabel)
                         <button
@@ -300,7 +385,6 @@
                     @endforeach
                 </div>
 
-                {{-- Pilih Pelanggan Kasbon --}}
                 <div x-show="metodeBayar === 'kasbon'" x-cloak>
                     <select x-model="pelangganId" class="input-kontrol py-1.5 text-[12px]">
                         <option value="">-- Pilih Pelanggan Kasbon --</option>
@@ -310,7 +394,6 @@
                     </select>
                 </div>
 
-                {{-- Input Diskon & Tunai --}}
                 <div class="grid grid-cols-2 gap-2 text-[11.5px]">
                     <div>
                         <label class="text-[#6B7280] block mb-0.5">Diskon (Rp)</label>
@@ -322,7 +405,6 @@
                     </div>
                 </div>
 
-                {{-- Pintasan Nominal Uang Tunai --}}
                 <div x-show="metodeBayar === 'tunai' && grandTotal > 0" x-cloak class="flex items-center gap-1.5">
                     <button type="button" @click="jumlahBayar = grandTotal" class="flex-1 rounded-[6px] bg-white border border-[#E6E8EC] hover:border-[#1F2428] py-1 text-[11px] font-medium text-[#374151] cursor-pointer">Pas</button>
                     <button type="button" @click="jumlahBayar = 20000" class="flex-1 rounded-[6px] bg-white border border-[#E6E8EC] hover:border-[#1F2428] py-1 text-[11px] font-medium text-[#374151] cursor-pointer">20rb</button>
@@ -330,7 +412,6 @@
                     <button type="button" @click="jumlahBayar = 100000" class="flex-1 rounded-[6px] bg-white border border-[#E6E8EC] hover:border-[#1F2428] py-1 text-[11px] font-medium text-[#374151] cursor-pointer">100rb</button>
                 </div>
 
-                {{-- Total & Kembalian --}}
                 <div class="flex items-center justify-between pt-2 border-t border-[#E6E8EC]">
                     <div>
                         <p class="text-[11px] text-[#6B7280]">Total Tagihan</p>
@@ -344,13 +425,67 @@
 
                 <button
                     type="button"
-                    @click="simpanTransaksi()"
+                    @click="mulaiCheckout()"
                     :disabled="sedangProses || keranjang.length === 0"
                     class="btn-primer w-full py-2.5 text-[13px] font-bold"
                 >
-                    <span x-show="!sedangProses">Selesaikan & Cetak Struk</span>
-                    <span x-show="sedangProses" x-cloak>Menyimpan...</span>
+                    <span x-show="!sedangProses" x-text="metodeBayar === 'transfer' ? 'Tampilkan Kode QRIS' : 'Selesaikan & Cetak Struk'"></span>
+                    <span x-show="sedangProses" x-cloak>Memproses...</span>
                 </button>
+            </div>
+        </div>
+
+        {{-- Modal QRIS Dinamis Midtrans Sandbox --}}
+        <div
+            x-show="modalQris"
+            x-cloak
+            class="fixed inset-0 z-50 flex items-center justify-center p-4"
+            role="dialog"
+            aria-modal="true"
+        >
+            <div @click="tutupModalQris()" class="fixed inset-0 bg-[#181B1E]/55 backdrop-blur-[1px]"></div>
+
+            <div class="relative z-10 w-full max-w-sm rounded-[18px] border border-[#E6E8EC] bg-white p-5 text-center shadow-2xl space-y-3.5">
+                <div class="flex items-center justify-between border-b border-[#F0F1F4] pb-2.5">
+                    <div class="text-left">
+                        <span class="inline-block rounded-full bg-[#1F2428] px-2.5 py-0.5 text-[10px] font-semibold text-white uppercase tracking-wider">
+                            QRIS Midtrans
+                        </span>
+                        <p class="mt-1 font-mono text-[11px] text-[#6B7280]" x-text="qrisData.order_id"></p>
+                    </div>
+                    <button type="button" @click="tutupModalQris()" class="text-[#9CA3AF] hover:text-[#181B1E] text-lg font-bold leading-none cursor-pointer">&times;</button>
+                </div>
+
+                <div>
+                    <p class="text-[11.5px] text-[#6B7280]">Total Pembayaran</p>
+                    <p class="text-[24px] font-extrabold text-[#181B1E] angka" x-text="rp(qrisData.nominal)"></p>
+                </div>
+
+                <div class="mx-auto w-52 h-52 rounded-[14px] border border-[#E6E8EC] bg-white p-2.5 flex items-center justify-center">
+                    <img :src="qrisData.qr_url" alt="Kode QRIS Pembayaran" class="w-full h-full object-contain">
+                </div>
+
+                <div class="rounded-[10px] bg-[#F8F9FA] border border-[#E6E8EC] px-3 py-2 flex items-center justify-center gap-2 text-[12px] text-[#374151]">
+                    <span class="h-2 w-2 rounded-full bg-amber-500 animate-ping"></span>
+                    <span x-text="statusQrisText"></span>
+                </div>
+
+                <div class="pt-1 space-y-2">
+                    <button
+                        type="button"
+                        @click="cekPembayaranQris(true)"
+                        class="btn-primer w-full h-[38px] text-[12.5px] font-semibold"
+                    >
+                        Konfirmasi / Simulasikan Bayar Berhasil
+                    </button>
+                    <button
+                        type="button"
+                        @click="tutupModalQris()"
+                        class="btn-sekunder w-full h-[36px] text-[12px]"
+                    >
+                        Batalkan QRIS
+                    </button>
+                </div>
             </div>
         </div>
     </div>

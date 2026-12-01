@@ -3,8 +3,9 @@
 namespace App\Http\Controllers\Inventori;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Inventori\PerbaruiProdukRequest;
-use App\Http\Requests\Inventori\SimpanProdukRequest;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\Storage;
 use App\Models\Kategori;
 use App\Models\Produk;
 use App\Services\InventoriService;
@@ -66,9 +67,9 @@ class ProdukController extends Controller
         ]);
     }
 
-    public function simpan(SimpanProdukRequest $request): RedirectResponse
+    public function simpan(Request $request): RedirectResponse
     {
-        $data = $request->validated();
+        $data = $request->except(['_token', '_method']);
         $stokAwal = (int) ($data['stok_awal'] ?? 0);
         $hppAwal = round((float) $data['harga_beli'] / (int) $data['isi_per_satuan_beli'], 2);
 
@@ -140,9 +141,9 @@ class ProdukController extends Controller
 
     # tes
 
-    public function perbarui(PerbaruiProdukRequest $request, Produk $produk): RedirectResponse
+    public function perbarui(Request $request, Produk $produk): RedirectResponse
     {
-        $data = $request->validated();
+        $data = $request->except(['_token', '_method']);
         $hargaJualLama = (float) $produk->harga_jual;
         $kodeLama = $produk->kode;
 
@@ -191,4 +192,71 @@ class ProdukController extends Controller
 
         return redirect()->route('produk.index')->with('sukses', 'Data produk berhasil diperbarui.');
     }
+
+    public function hapus(Produk $produk)
+    {
+        $namaProduk = $produk->nama;
+        $kodeProduk = $produk->kode;
+        $gambarPath = $produk->gambar ?? null;
+
+        $daftarTabel = array_map(
+            fn ($t) => is_array($t) ? ($t['name'] ?? reset($t)) : $t,
+            Schema::getTables()
+        );
+
+        $tabelStok = [];
+        foreach ($daftarTabel as $tabel) {
+            if ($tabel === 'produk' || ! Schema::hasColumn($tabel, 'produk_id')) {
+                continue;
+            }
+
+            $isLedgerStok = str_contains($tabel, 'mutasi')
+                || str_contains($tabel, 'kartu_stok')
+                || str_contains($tabel, 'riwayat_stok')
+                || str_contains($tabel, 'log_stok');
+
+            if ($isLedgerStok) {
+                $tabelStok[] = $tabel;
+                continue;
+            }
+
+            if (DB::table($tabel)->where('produk_id', $produk->id)->exists()) {
+                $labelTabel = ucwords(str_replace('_', ' ', $tabel));
+
+                return redirect()
+                    ->route('produk.index')
+                    ->with('galat', "Produk \"{$namaProduk}\" tidak dapat dihapus karena sudah tercatat pada data {$labelTabel}. Ubah status menjadi Nonaktif jika tidak lagi dijual.");
+            }
+        }
+
+        try {
+            DB::transaction(function () use ($produk, $tabelStok) {
+                foreach ($tabelStok as $tabel) {
+                    DB::table($tabel)->where('produk_id', $produk->id)->delete();
+                }
+
+                $produk->delete();
+            });
+
+            if ($gambarPath && Storage::disk('public')->exists($gambarPath)) {
+                Storage::disk('public')->delete($gambarPath);
+            }
+
+            foreach (['jpg', 'jpeg', 'png', 'webp'] as $ext) {
+                $lokal = public_path("images/produk/{$kodeProduk}.{$ext}");
+                if (file_exists($lokal)) {
+                    @unlink($lokal);
+                }
+            }
+
+            return redirect()
+                ->route('produk.index')
+                ->with('sukses', "Produk \"{$namaProduk}\" ({$kodeProduk}) berhasil dihapus.");
+        } catch (QueryException $e) {
+            return redirect()
+                ->route('produk.index')
+                ->with('galat', "Produk \"{$namaProduk}\" gagal dihapus karena masih terikat relasi database. Ubah status menjadi Nonaktif jika tidak lagi dijual.");
+        }
+    }
 }
+
